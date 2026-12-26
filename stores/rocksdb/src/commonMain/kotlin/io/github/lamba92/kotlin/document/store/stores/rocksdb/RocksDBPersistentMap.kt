@@ -39,14 +39,18 @@ public class RocksDBPersistentMap(
         mutex.withLock {
             val previousValue = delegate.getString(key.prefixed())
             val previousSize = delegate.getString("sizes.$prefix")?.toLong()
-            delegate.batch {
-                put(key.prefixed().encodeToByteArray(), value.encodeToByteArray())
-                val nextSize =
-                    when (previousSize) {
-                        null -> "1"
-                        else -> (previousSize + 1).toString()
-                    }
-                put("sizes.$prefix".encodeToByteArray(), nextSize.encodeToByteArray())
+            if (previousValue == null) {
+                delegate.batch {
+                    put(key.prefixed().encodeToByteArray(), value.encodeToByteArray())
+                    val nextSize =
+                        when (previousSize) {
+                            null -> "1"
+                            else -> (previousSize + 1).toString()
+                        }
+                    put("sizes.$prefix".encodeToByteArray(), nextSize.encodeToByteArray())
+                }
+            } else {
+                delegate.put(key.prefixed().encodeToByteArray(), value.encodeToByteArray())
             }
             previousValue
         }
@@ -56,11 +60,13 @@ public class RocksDBPersistentMap(
             mutex.withLock {
                 val prefixed = key.prefixed()
                 val previous = delegate.getString(prefixed)
-                delegate.delete(prefixed.encodeToByteArray())
-                delegate
-                    .getString("sizes.$prefix")
-                    ?.toLong()
-                    ?.let { delegate.putString("sizes.$prefix", (it - 1).toString()) }
+                if (previous != null) {
+                    delegate.delete(prefixed.encodeToByteArray())
+                    delegate
+                        .getString("sizes.$prefix")
+                        ?.toLong()
+                        ?.let { delegate.putString("sizes.$prefix", (it - 1).toString()) }
+                }
                 previous
             }
         }

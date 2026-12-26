@@ -2,15 +2,22 @@
 
 package io.github.lamba92.kotlin.document.store.tests
 
+import io.github.lamba92.kotlin.document.store.core.CollectionChange
 import io.github.lamba92.kotlin.document.store.core.getObjectCollection
 import io.github.lamba92.kotlin.document.store.core.updateWhere
 import io.github.lamba92.kotlin.document.store.tests.TestUser.Companion.Luigi
 import io.github.lamba92.kotlin.document.store.tests.TestUser.Companion.Mario
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.TestResult
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -86,5 +93,43 @@ public abstract class AbstractObjectCollectionTests(
             ) {
                 it
             }
+        }
+
+    @Test
+    public fun observesTypedChanges(): TestResult =
+        runDatabaseTest("observes_typed_changes") { db ->
+            val collection = db.getObjectCollection<TestUser>("test")
+            val events = mutableListOf<CollectionChange<TestUser>>()
+            val collectorJob =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    collection.changes.take(5).toList(events)
+                }
+
+            val insertedMario = collection.insert(Mario)
+            collection.updateWhere(
+                fieldSelector = TestUser::name.name,
+                fieldValue = Mario.name,
+                upsert = false,
+                update = insertedMario.copy(age = 99),
+            )
+            collection.updateWhere(
+                fieldSelector = TestUser::name.name,
+                fieldValue = Luigi.name,
+                upsert = true,
+                update = Luigi,
+            )
+            collection.removeWhere(TestUser::name.name, JsonPrimitive(Luigi.name))
+            collection.clear()
+
+            collectorJob.join()
+
+            assertEquals(5, events.size)
+            assertIs<CollectionChange.Inserted<TestUser>>(events[0])
+            val updated = assertIs<CollectionChange.Updated<TestUser>>(events[1])
+            assertEquals(Mario.age, updated.oldValue.age)
+            assertEquals(99, updated.newValue.age)
+            assertIs<CollectionChange.Inserted<TestUser>>(events[2])
+            assertIs<CollectionChange.Removed<TestUser>>(events[3])
+            assertIs<CollectionChange.Cleared>(events[4])
         }
 }
