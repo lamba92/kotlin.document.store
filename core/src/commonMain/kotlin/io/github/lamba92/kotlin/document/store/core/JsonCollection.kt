@@ -6,6 +6,8 @@ import io.github.lamba92.kotlin.document.store.core.maps.IndexOfIndexes
 import io.github.lamba92.kotlin.document.store.core.maps.PersistentCollection
 import io.github.lamba92.kotlin.document.store.core.maps.asIndex
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapConcat
@@ -51,6 +53,9 @@ public class JsonCollection internal constructor(
     private val genIdMap: IdGenerator,
     private val persistentCollection: PersistentCollection,
 ) : KotlinDocumentStoreCollection {
+    public val changes: SharedFlow<CollectionChange<JsonObject>>
+        field = MutableSharedFlow<CollectionChange<JsonObject>>(extraBufferCapacity = 64)
+
     /**
      * Generates a new unique identifier by incrementing the associated value within [genIdMap].
      *
@@ -246,6 +251,7 @@ public class JsonCollection internal constructor(
                         updater = { it - id },
                     )
             }
+        changes.emit(CollectionChange.Removed(value = jsonObject))
         return jsonObject
     }
 
@@ -262,7 +268,12 @@ public class JsonCollection internal constructor(
      *              It may include a unique `_id` field. If not provided, an ID will be auto-generated.
      * @return The JSON object after insertion, enriched with an `_id` field if it was not initially provided.
      */
-    public suspend fun insert(value: JsonObject): JsonObject = mutex.withLock { insertUnsafe(value) }
+    public suspend fun insert(value: JsonObject): JsonObject =
+        mutex.withLock {
+            val inserted = insertUnsafe(value)
+            changes.emit(CollectionChange.Inserted(value = inserted))
+            inserted
+        }
 
     /**
      * Inserts the given JSON object into the persistent collection without locking the collection,
@@ -307,7 +318,12 @@ public class JsonCollection internal constructor(
      * Removes all elements from the collection, leaving it empty.
      * This operation is performed in a suspendable manner and affects the persistent storage.
      */
-    override suspend fun clear(): Unit = persistentCollection.clear()
+    override suspend fun clear() {
+        mutex.withLock {
+            persistentCollection.clear()
+            changes.emit(CollectionChange.Cleared)
+        }
+    }
 
     /**
      * Retrieves a list of all index selectors present in the collection.
@@ -395,6 +411,7 @@ public class JsonCollection internal constructor(
         val jsonObject = json.decodeFromString<JsonObject>(item)
         val newItem = update(jsonObject)?.copy(id) ?: return false
         insertUnsafe(newItem)
+        changes.emit(CollectionChange.Updated(oldValue = jsonObject, newValue = newItem))
         return true
     }
 
@@ -463,7 +480,8 @@ public class JsonCollection internal constructor(
         mutex.withLock {
             val updated = updateWhereUnsafe(fieldSelector, fieldValue) { update }
             if (!updated && upsert) {
-                insertUnsafe(update)
+                val inserted = insertUnsafe(update)
+                changes.emit(CollectionChange.Inserted(value = inserted))
                 return true
             }
             updated

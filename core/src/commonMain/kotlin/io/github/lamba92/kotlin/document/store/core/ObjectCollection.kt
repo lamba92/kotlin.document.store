@@ -1,6 +1,9 @@
 package io.github.lamba92.kotlin.document.store.core
 
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -25,6 +28,14 @@ public class ObjectCollection<T : Any>(
     private val serializer: KSerializer<T>,
     public val jsonCollection: JsonCollection,
 ) : KotlinDocumentStoreCollection by jsonCollection {
+    /**
+     * A hot [SharedFlow] of [CollectionChange] events decoded as [T].
+     */
+    public val changes: SharedFlow<CollectionChange<T>> =
+        MappedSharedFlow(jsonCollection.changes) { change ->
+            change.map { json.decodeFromJsonElement(serializer, it) }
+        }
+
     /**
      * Searches for objects in the collection that match the specified selector and value.
      * If an index exists for the provided selector, it uses the index for optimized lookup.
@@ -288,3 +299,14 @@ public suspend inline fun <reified K, T : Any> ObjectCollection<T>.updateWhere(
         fieldValueSerializer = json.serializersModule.serializer(),
         update = update,
     )
+
+@OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+private class MappedSharedFlow<A, B>(
+    private val upstream: SharedFlow<A>,
+    private val transform: (A) -> B,
+) : SharedFlow<B> {
+    override val replayCache: List<B>
+        get() = upstream.replayCache.map(transform)
+
+    override suspend fun collect(collector: FlowCollector<B>): Nothing = upstream.collect { collector.emit(transform(it)) }
+}
