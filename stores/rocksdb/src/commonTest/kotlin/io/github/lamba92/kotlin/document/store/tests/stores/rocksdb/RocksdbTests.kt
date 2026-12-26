@@ -10,6 +10,7 @@ import io.github.lamba92.kotlin.document.store.tests.AbstractFindTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractIndexTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractInsertTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractObjectCollectionTests
+import io.github.lamba92.kotlin.document.store.tests.AbstractSelectorTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractUpdateTests
 import io.github.lamba92.kotlin.document.store.tests.DataStoreProvider
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,8 @@ class RocksDBUpdateTests : AbstractUpdateTests(RocksDBStoreProvider)
 class RocksDBFindTests : AbstractFindTests(RocksDBStoreProvider)
 
 class RocksDBObjectCollectionTests : AbstractObjectCollectionTests(RocksDBStoreProvider)
+
+class RocksDBSelectorTests : AbstractSelectorTests(RocksDBStoreProvider)
 
 object RocksDBStoreProvider : DataStoreProvider {
     private fun getDbPath(testName: String) = Path(DB_PATH).resolve(testName)
