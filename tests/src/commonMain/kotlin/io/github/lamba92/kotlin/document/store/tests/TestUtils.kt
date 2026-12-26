@@ -1,15 +1,17 @@
 package io.github.lamba92.kotlin.document.store.tests
 
+import io.github.lamba92.kotlin.document.store.core.KotlinDocumentStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.uuid.Uuid
 
 @Serializable
 public data class TestUser(
     val name: String,
     val age: Int,
     val addresses: List<Address> = emptyList(),
-    @SerialName("_id") val id: Long? = null,
+    @SerialName(KotlinDocumentStore.ID_PROPERTY_NAME) val id: Uuid? = null,
 ) {
     public companion object {
         public val Mario: TestUser =

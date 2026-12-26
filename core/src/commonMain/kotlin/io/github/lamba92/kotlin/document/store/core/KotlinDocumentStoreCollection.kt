@@ -4,6 +4,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
+import kotlin.uuid.Uuid
 
 @Deprecated("Old name, use new one", ReplaceWith("KotlinDocumentStoreCollection"))
 public typealias KotlinxDocumentStoreCollection = KotlinDocumentStoreCollection
@@ -86,10 +87,10 @@ public interface KotlinDocumentStoreCollection {
      * @param selector A dot-separated string used to navigate through the JSON structure. Each segment
      *                 specifies a key for a JsonObject or an index (prefixed with '$') for a JsonArray.
      * @return A map where keys are [JsonElement] values corresponding to the selector and values are sets
-     *         of document identifiers ([Long]) associated with those JSON values. Returns null if no
+     *         of document identifiers ([Uuid]) associated with those JSON values. Returns null if no
      *         index exists for the given selector.
      */
-    public suspend fun getIndex(selector: String): Map<JsonElement, Set<Long>>?
+    public suspend fun getIndex(selector: String): Map<JsonElement, Set<Uuid>>?
 
     /**
      * Removes all elements from the collection, leaving it empty.

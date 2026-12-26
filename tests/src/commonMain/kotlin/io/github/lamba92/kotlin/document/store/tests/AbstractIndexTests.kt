@@ -10,9 +10,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 
 /**
  * Abstract base class for testing index functionality within a document store.
@@ -33,7 +34,7 @@ public abstract class AbstractIndexTests(
                 allowStructuredMapKeys = true
             }
 
-        public const val TEST_NAME_1: String = "id_is_correctly_increased_after_insert"
+        public const val TEST_NAME_1: String = "id_is_correctly_generated_after_insert"
         public const val TEST_NAME_2: String = "index_is_correctly_created_after_insert"
         public const val TEST_NAME_3: String = "index_is_correctly_created_before_insert"
         public const val TEST_NAME_4: String = "index_is_correctly_created_after_insert_and_update"
@@ -41,7 +42,7 @@ public abstract class AbstractIndexTests(
     }
 
     @Test
-    public fun idIsCorrectlyIncreasedAfterInsert(): TestResult =
+    public fun idIsCorrectlyGeneratedAfterInsert(): TestResult =
         runDatabaseTest(TEST_NAME_1) { db ->
             val collection = db.getObjectCollection<TestUser>("test")
             collection.insert(TestUser.Mario)
@@ -51,7 +52,8 @@ public abstract class AbstractIndexTests(
                     .iterateAll()
                     .first { it["name"]?.jsonPrimitive?.content == TestUser.Mario.name }["_id"]
                     ?.jsonPrimitive
-                    ?.long
+                    ?.content
+                    ?.let(Uuid::parse)
                     ?: error("No id found")
 
             collection.insert(TestUser.Luigi)
@@ -61,11 +63,12 @@ public abstract class AbstractIndexTests(
                     .iterateAll()
                     .first { it["name"]?.jsonPrimitive?.content == TestUser.Luigi.name }["_id"]
                     ?.jsonPrimitive
-                    ?.long
+                    ?.content
+                    ?.let(Uuid::parse)
                     ?: error("No id found")
 
             println(json.encodeToString(db.databaseDetails()))
-            assertTrue(luigiId > marioId, "Luigi's id should be greater than Mario's id")
+            assertNotEquals(marioId, luigiId, "Luigi's id should differ from Mario's id")
         }
 
     @Test

@@ -3,6 +3,7 @@
 package io.github.lamba92.kotlin.document.store.tests
 
 import io.github.lamba92.kotlin.document.store.core.CollectionChange
+import io.github.lamba92.kotlin.document.store.core.KotlinDocumentStore
 import io.github.lamba92.kotlin.document.store.core.getObjectCollection
 import io.github.lamba92.kotlin.document.store.core.updateWhere
 import io.github.lamba92.kotlin.document.store.tests.TestUser.Companion.Luigi
@@ -14,11 +15,16 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.TestResult
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.jvm.JvmInline
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /**
  * Abstract base class for testing object collection features within a document store.
@@ -131,5 +137,36 @@ public abstract class AbstractObjectCollectionTests(
             assertIs<CollectionChange.Inserted<TestUser>>(events[2])
             assertIs<CollectionChange.Removed<TestUser>>(events[3])
             assertIs<CollectionChange.Cleared>(events[4])
+        }
+
+    @JvmInline
+    @Serializable
+    private value class CustomId(
+        val value: Uuid,
+    )
+
+    @Serializable
+    private data class CustomIdEntity(
+        @SerialName(KotlinDocumentStore.ID_PROPERTY_NAME) val id: CustomId,
+        val label: String,
+    )
+
+    @Test
+    public fun supportsValueClassUuidIdProvidedExternally(): TestResult =
+        runDatabaseTest("supports_value_class_uuid_id_provided_externally") { db ->
+            val collection = db.getObjectCollection<CustomIdEntity>("custom_id_test")
+            val customId = CustomId(Uuid.random())
+            val entity = CustomIdEntity(id = customId, label = "hello")
+
+            val inserted = collection.insert(entity)
+            assertEquals(entity, inserted)
+            assertEquals(entity, collection.findById(customId.value))
+
+            collection.updateById(customId.value) { it.copy(label = "world") }
+            assertEquals("world", collection.findById(customId.value)?.label)
+
+            val removed = collection.removeById(customId.value)
+            assertEquals(customId, removed?.id)
+            assertNull(collection.findById(customId.value))
         }
 }

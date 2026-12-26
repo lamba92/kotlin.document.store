@@ -1,6 +1,5 @@
 package io.github.lamba92.kotlin.document.store.core
 
-import io.github.lamba92.kotlin.document.store.core.maps.IdGenerator
 import io.github.lamba92.kotlin.document.store.core.maps.Index
 import io.github.lamba92.kotlin.document.store.core.maps.IndexOfIndexes
 import io.github.lamba92.kotlin.document.store.core.maps.PersistentCollection
@@ -24,6 +23,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
+import kotlin.uuid.Uuid
 
 /**
  * A collection of [JsonElement] saved in a [DataStore]. This interface provides
@@ -40,7 +40,6 @@ import kotlinx.serialization.serializer
  * that only one operation can be performed on the collection at a time.
  * @property store The [DataStore] where the collection is stored.
  * @property indexMap A [PersistentMap] of indexes for the collection. Is implemented by [IndexOfIndexes].
- * @property genIdMap A [PersistentMap] with the last used ID of all collections. Is implemented by [IdGenerator].
  * @property persistentCollection The [PersistentMap] of JSON strings stored in the [DataStore].
  * Is implemented by [PersistentCollection].
  */
@@ -50,22 +49,10 @@ public class JsonCollection internal constructor(
     private val mutex: Mutex,
     private val store: DataStore,
     private val indexMap: IndexOfIndexes,
-    private val genIdMap: IdGenerator,
     private val persistentCollection: PersistentCollection,
 ) : KotlinDocumentStoreCollection {
     public val changes: SharedFlow<CollectionChange<JsonObject>>
         field = MutableSharedFlow<CollectionChange<JsonObject>>(extraBufferCapacity = 64)
-
-    /**
-     * Generates a new unique identifier by incrementing the associated value within [genIdMap].
-     *
-     * This method operates on a [PersistentMap], using the key defined by the [name] property.
-     * The value associated with this key is incremented atomically, ensuring that each call
-     * to this method produces a unique result even in concurrent or asynchronous environments.
-     *
-     * @return The newly generated unique identifier as a `Long`.
-     */
-    private suspend fun generateId(): Long = genIdMap.update(name, 0L) { it + 1L }.newValue
 
     /**
      * Retrieves the index map for the specified field if it exists; otherwise, returns `null`.
@@ -159,7 +146,7 @@ public class JsonCollection internal constructor(
                             valueTransform = { it.second },
                         ).mapValues { it.value.toSet() }
                 }.flatMapConcat { it.entries.asFlow() }
-                .collect { (fieldValue, ids) ->
+                .collect { [fieldValue, ids] ->
                     index.update(fieldValue, ids) { it + ids }
                 }
             indexMap.update(name, listOf(selector)) { it + selector }
@@ -171,14 +158,14 @@ public class JsonCollection internal constructor(
      * This method decodes the stored JSON representation into a [JsonObject], or returns `null`
      * if no entry with the specified [id] exists in the collection.
      *
-     * **NOTE**: the ID property is always named `_id` in the JSON object and is of type `Long`.
+     * **NOTE**: the ID property is always named `_id` in the JSON object and is of type `Uuid`.
      * If no ID is provided during [insert], the ID will be generated automatically and added
      * to the object automatically.
      *
      * @param id The unique identifier of the JSON object to be retrieved.
      * @return The decoded [JsonObject] if found, or `null` if no entry exists with the given `id`.
      */
-    public suspend fun findById(id: Long): JsonObject? {
+    public suspend fun findById(id: Uuid): JsonObject? {
         return json.decodeFromString(
             string = persistentCollection.get(id) ?: return null,
         )
@@ -223,7 +210,7 @@ public class JsonCollection internal constructor(
      * @return The removed JSON object as a [JsonObject], or `null` if no object
      *         with the specified ID was found.
      */
-    public suspend fun removeById(id: Long): JsonObject? = mutex.withLock { removeByIdUnsafe(id) }
+    public suspend fun removeById(id: Uuid): JsonObject? = mutex.withLock { removeByIdUnsafe(id) }
 
     /**
      * Removes a JSON object from the collection by its unique identifier, **without**
@@ -236,7 +223,7 @@ public class JsonCollection internal constructor(
      * @param id The unique identifier of the JSON object to be removed.
      * @return The removed JSON object as a [JsonObject], or `null` if no object with the specified ID was found.
      */
-    private suspend fun removeByIdUnsafe(id: Long): JsonObject? {
+    private suspend fun removeByIdUnsafe(id: Uuid): JsonObject? {
         val jsonString = persistentCollection.remove(id) ?: return null
         val jsonObject = json.parseToJsonElement(jsonString).jsonObject
 
@@ -259,7 +246,7 @@ public class JsonCollection internal constructor(
      * Inserts the given JSON object into the collection.
      *
      * If the object does not have an `_id` field, a new unique identifier is generated
-     * and added to it before insertion. The `_id` field is always of type `Long`.
+     * and added to it before insertion. The `_id` field is always of type `Uuid`.
      *
      * It is recommended to not provide an `_id` field when inserting a new object and let
      * the method generate it automatically.
@@ -288,7 +275,7 @@ public class JsonCollection internal constructor(
      * @return The JSON object after insertion, including the `_id` field if it was not initially provided.
      */
     private suspend fun insertUnsafe(value: JsonObject): JsonObject {
-        val id = value.id ?: generateId()
+        val id = value.id ?: Uuid.random()
         val jsonObjectWithId = value.copy(id)
         val jsonString = json.encodeToString(jsonObjectWithId)
 
@@ -338,10 +325,10 @@ public class JsonCollection internal constructor(
      * @param selector A dot-separated string used to navigate through the JSON structure. Each segment
      *                 specifies a key for a JsonObject or an index (prefixed with '$') for a JsonArray.
      * @return A map where keys are [JsonElement] values corresponding to the selector and values are sets
-     *         of document identifiers ([Long]) associated with those JSON values. Returns null if no
+     *         of document identifiers ([Uuid]) associated with those JSON values. Returns null if no
      *         index exists for the given selector.
      */
-    override suspend fun getIndex(selector: String): Map<JsonElement, Set<Long>>? =
+    override suspend fun getIndex(selector: String): Map<JsonElement, Set<Uuid>>? =
         getIndexOrNull(selector)
             ?.entries()
             ?.toMap()
@@ -366,7 +353,6 @@ public class JsonCollection internal constructor(
      */
     override suspend fun details(): CollectionDetails =
         CollectionDetails(
-            idGeneratorState = genIdMap.get(name) ?: 0L,
             indexes =
                 indexMap
                     .get(name)
@@ -388,7 +374,7 @@ public class JsonCollection internal constructor(
      * @return `true` if the object was updated successfully, `false` otherwise.
      */
     public suspend fun updateById(
-        id: Long,
+        id: Uuid,
         update: suspend (JsonObject) -> JsonObject,
     ): Boolean = mutex.withLock { updateByIdUnsafe(id, update) }
 
@@ -404,7 +390,7 @@ public class JsonCollection internal constructor(
      * @return `true` if the update operation was successful, `false` otherwise.
      */
     private suspend fun updateByIdUnsafe(
-        id: Long,
+        id: Uuid,
         update: suspend (JsonObject) -> JsonObject?,
     ): Boolean {
         val item = persistentCollection.get(id) ?: return false
@@ -617,16 +603,16 @@ public suspend inline fun <reified K> JsonCollection.updateWhere(
 private fun <K, V> Iterable<Map.Entry<K, V>>.toMap() = buildMap { this@toMap.forEach { put(it.key, it.value) } }
 
 /**
- * Extension property to retrieve the `id` field as a nullable [Long] from a [JsonObject].
+ * Extension property to retrieve the `id` field as a nullable [Uuid] from a [JsonObject].
  *
  * The `id` field is accessed using [KotlinDocumentStore.ID_PROPERTY_NAME] property name
  * constant and is parsed from its JSON representation. Returns `null` if the field does
- * not.
+ * not exist.
  *
- * @throws [IllegalArgumentException] if the value of the `id` field is not a valid [Long].
+ * @throws [IllegalArgumentException] if the value of the `id` field is not a valid [Uuid].
  */
-private val JsonObject.id: Long?
-    get() = get(KotlinDocumentStore.ID_PROPERTY_NAME)?.jsonPrimitive?.contentOrNull?.toLong()
+private val JsonObject.id: Uuid?
+    get() = get(KotlinDocumentStore.ID_PROPERTY_NAME)?.jsonPrimitive?.contentOrNull?.let(Uuid::parse)
 
 /**
  * Creates a copy of the `JsonObject` with the specified ID value.
@@ -634,4 +620,5 @@ private val JsonObject.id: Long?
  * @param id The new ID value to be set in the copied `JsonObject`.
  * @return A new `JsonObject` instance with the updated ID value.
  */
-internal fun JsonObject.copy(id: Long) = JsonObject(toMutableMap().also { it[KotlinDocumentStore.ID_PROPERTY_NAME] = JsonPrimitive(id) })
+internal fun JsonObject.copy(id: Uuid) =
+    JsonObject(toMutableMap().also { it[KotlinDocumentStore.ID_PROPERTY_NAME] = JsonPrimitive(id.toString()) })
