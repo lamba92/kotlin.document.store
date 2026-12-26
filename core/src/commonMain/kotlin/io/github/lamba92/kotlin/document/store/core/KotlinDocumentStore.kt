@@ -1,7 +1,6 @@
 package io.github.lamba92.kotlin.document.store.core
 
 import io.github.lamba92.kotlin.document.store.core.maps.asCollectionMap
-import io.github.lamba92.kotlin.document.store.core.maps.asIdGenerator
 import io.github.lamba92.kotlin.document.store.core.maps.asIndexOfIndexes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -13,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import kotlin.jvm.JvmName
+import kotlin.uuid.Uuid
 
 /**
  * Manages collections of JSON documents stored persistently.
@@ -30,11 +30,6 @@ public class KotlinDocumentStore internal constructor(
     public val json: Json,
 ) : SuspendCloseable by store {
     public companion object {
-        /**
-         * The name of the internal map used to manage and track unique identifier generation.
-         */
-        public const val ID_GEN_MAP_NAME: String = "id_gen"
-
         /**
          * Constant representing the name of the default identifier property used in stored JSONs.
          * See [JsonCollection.insert]
@@ -70,7 +65,6 @@ public class KotlinDocumentStore internal constructor(
             mutex = mutex.withLock { mutexMap.getOrPut(name) { Mutex() } },
             store = store,
             indexMap = store.getMap(INDEXES_MAP_NAME).asIndexOfIndexes(),
-            genIdMap = store.getMap(ID_GEN_MAP_NAME).asIdGenerator(),
             persistentCollection = store.getMap(name).asCollectionMap(),
         )
     }
@@ -125,15 +119,12 @@ public class KotlinDocumentStore internal constructor(
 /**
  * Represents detailed information about a collection within a persistent data store.
  *
- * @property idGeneratorState The current state of the ID generator for the collection, used to
- * generate unique identifiers.
  * @property indexes A map of index selectors and the values are a map with JSON
  * element values as keys and sets of ids as values.
  */
 @Serializable
 public data class CollectionDetails(
-    val idGeneratorState: Long,
-    val indexes: Map<String, Map<JsonElement, Set<Long>>>,
+    val indexes: Map<String, Map<JsonElement, Set<Uuid>>>,
 )
 
 /**

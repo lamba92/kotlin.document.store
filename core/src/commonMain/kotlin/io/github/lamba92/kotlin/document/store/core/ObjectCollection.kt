@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.serializer
+import kotlin.uuid.Uuid
 
 /**
  * `ObjectCollection` provides an abstraction for managing a collection of @[Serializable] objects
@@ -58,7 +59,7 @@ public class ObjectCollection<T : Any>(
     /**
      * Retrieves the index mapping for [selector], or `null` if none exists.
      */
-    public suspend fun getIndex(selector: QuerySelector<T>): Map<JsonElement, Set<Long>>? = jsonCollection.getIndex(selector.path)
+    public suspend fun getIndex(selector: QuerySelector<T>): Map<JsonElement, Set<Uuid>>? = jsonCollection.getIndex(selector.path)
 
     /**
      * Removes all elements where [selector] matches [value].
@@ -127,7 +128,7 @@ public class ObjectCollection<T : Any>(
      * Inserts the given [value] into the collection.
      *
      * If the object does not have an `_id` field, a new unique identifier is generated
-     * and added to it before insertion. The `_id` field is always of type `Long`.
+     * and added to it before insertion. The `_id` field is always of type `Uuid`.
      *
      * When deserializing the object, if the `_id` field is not present in the class
      * definition, it is ignored.
@@ -140,7 +141,7 @@ public class ObjectCollection<T : Any>(
      * ```kotlin
      * @Serializable
      * data class User(
-     *    @SerialName("_id") val id: Long? = null,
+     *    @SerialName("_id") val id: Uuid? = null,
      *    val name: String
      * )
      *```
@@ -170,7 +171,7 @@ public class ObjectCollection<T : Any>(
      * @return The removed object as a [T], or `null` if no object
      *         with the specified ID was found.
      */
-    public suspend fun removeById(id: Long): T? =
+    public suspend fun removeById(id: Uuid): T? =
         jsonCollection
             .removeById(id)
             ?.let { json.decodeFromJsonElement(serializer, it) }
@@ -181,14 +182,14 @@ public class ObjectCollection<T : Any>(
      * This method decodes the stored JSON representation into a [T], or returns `null`
      * if no entry with the specified [id] exists in the collection.
      *
-     * **NOTE**: the ID property is always named `_id` in the JSON object and is of type `Long`.
+     * **NOTE**: the ID property is always named `_id` in the JSON object and is of type `Uuid`.
      * If no ID is provided during [insert], the ID will be generated automatically and added
      * to the object automatically.
      *
      * @param id The unique identifier of the JSON object to be retrieved.
      * @return The decoded [JsonObject] if found, or `null` if no entry exists with the given `id`.
      */
-    public suspend fun findById(id: Long): T? =
+    public suspend fun findById(id: Uuid): T? =
         jsonCollection
             .findById(id)
             ?.let { json.decodeFromJsonElement(serializer, it) }
@@ -211,7 +212,7 @@ public class ObjectCollection<T : Any>(
      * @return `true` if the object was updated successfully, `false` otherwise.
      */
     public suspend fun updateById(
-        id: Long,
+        id: Uuid,
         update: suspend (T) -> T,
     ) {
         jsonCollection.updateById(id) {

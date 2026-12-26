@@ -5,6 +5,7 @@ import io.github.lamba92.kotlin.document.store.core.SerializableEntry
 import io.github.lamba92.kotlin.document.store.core.UpdateResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.uuid.Uuid
 
 /**
  * Converts a [PersistentMap] instance into a [PersistentCollection].
@@ -15,18 +16,18 @@ public fun PersistentMap<String, String>.asCollectionMap(): PersistentCollection
 
 /**
  * PersistentCollection is an implementation of the PersistentMap interface, which adapts
- * a PersistentMap<String, String> as a PersistentMap<Long, String>. It provides support
- * for suspendable and persistent key-value operations, where the keys are of type Long.
+ * a PersistentMap<String, String> as a PersistentMap<Uuid, String>. It provides support
+ * for suspendable and persistent key-value operations, where the keys are of type Uuid.
  *
  * This class leverages an underlying PersistentMap<String, String> for its operations,
- * and ensures compatibility by converting Long keys to their String representation.
+ * and ensures compatibility by converting Uuid keys to their String representation.
  *
  * @constructor Creates a PersistentCollection instance with a specified PersistentMap<String, String>.
  * @param delegate The underlying PersistentMap<String, String> used to perform operations.
  */
 public class PersistentCollection(
     private val delegate: PersistentMap<String, String>,
-) : PersistentMap<Long, String> {
+) : PersistentMap<Uuid, String> {
     override suspend fun clear(): Unit = delegate.clear()
 
     override suspend fun size(): Long = delegate.size()
@@ -37,19 +38,19 @@ public class PersistentCollection(
         delegate.close()
     }
 
-    override suspend fun get(key: Long): String? = delegate.get(key.toString())
+    override suspend fun get(key: Uuid): String? = delegate.get(key.toString())
 
     override suspend fun put(
-        key: Long,
+        key: Uuid,
         value: String,
     ): String? = delegate.put(key.toString(), value)
 
-    override suspend fun remove(key: Long): String? = delegate.remove(key.toString())
+    override suspend fun remove(key: Uuid): String? = delegate.remove(key.toString())
 
-    override suspend fun containsKey(key: Long): Boolean = delegate.containsKey(key.toString())
+    override suspend fun containsKey(key: Uuid): Boolean = delegate.containsKey(key.toString())
 
     override suspend fun update(
-        key: Long,
+        key: Uuid,
         value: String,
         updater: (String) -> String,
     ): UpdateResult<String> =
@@ -60,7 +61,7 @@ public class PersistentCollection(
         )
 
     override suspend fun getOrPut(
-        key: Long,
+        key: Uuid,
         defaultValue: () -> String,
     ): String =
         delegate.getOrPut(
@@ -68,8 +69,8 @@ public class PersistentCollection(
             defaultValue = { defaultValue() },
         )
 
-    override fun entries(): Flow<Map.Entry<Long, String>> =
+    override fun entries(): Flow<Map.Entry<Uuid, String>> =
         delegate
             .entries()
-            .map { SerializableEntry(it.key.toLong(), it.value) }
+            .map { SerializableEntry(Uuid.parse(it.key), it.value) }
 }
