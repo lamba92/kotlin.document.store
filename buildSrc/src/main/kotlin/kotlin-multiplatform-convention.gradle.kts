@@ -22,6 +22,7 @@ kotlin {
     explicitApi()
     compilerOptions {
         optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+        optIn.add("io.github.lamba92.kotlin.document.store.core.InternalSelectorApi")
     }
     targets.withType<KotlinJvmTarget>().configureEach {
         compilerOptions {

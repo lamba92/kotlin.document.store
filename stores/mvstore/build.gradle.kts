@@ -1,6 +1,7 @@
 plugins {
     `publishing-convention`
     `kotlin-jvm-convention`
+    alias(libs.plugins.ksp)
 }
 
 dependencies {
@@ -12,6 +13,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.datetime)
     testImplementation(kotlin("test-junit5"))
+    kspTest(projects.ksp)
 }
 
 publishing.publications.register<MavenPublication>("main") {

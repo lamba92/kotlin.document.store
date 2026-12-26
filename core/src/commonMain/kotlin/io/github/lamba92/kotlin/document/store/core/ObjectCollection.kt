@@ -37,6 +37,74 @@ public class ObjectCollection<T : Any>(
         }
 
     /**
+     * Searches for objects in the collection that match [selector] and [value].
+     */
+    public suspend fun <K> find(
+        selector: QuerySelector<T>,
+        value: K,
+        valueSerializer: KSerializer<K>,
+    ): Flow<T> = find(selector.path, value, valueSerializer)
+
+    /**
+     * Creates an index on [selector] for optimized queries.
+     */
+    public suspend fun createIndex(selector: QuerySelector<T>): Unit = jsonCollection.createIndex(selector.path)
+
+    /**
+     * Drops the index on [selector].
+     */
+    public suspend fun dropIndex(selector: QuerySelector<T>): Unit = jsonCollection.dropIndex(selector.path)
+
+    /**
+     * Retrieves the index mapping for [selector], or `null` if none exists.
+     */
+    public suspend fun getIndex(selector: QuerySelector<T>): Map<JsonElement, Set<Long>>? = jsonCollection.getIndex(selector.path)
+
+    /**
+     * Removes all elements where [selector] matches [value].
+     */
+    @OptIn(InternalSelectorApi::class)
+    public suspend fun <K> removeWhere(
+        selector: QuerySelector<T>,
+        value: K,
+        valueSerializer: KSerializer<K>,
+    ): Boolean = jsonCollection.removeWhere(selector.path, json.encodeToJsonElement(valueSerializer, value))
+
+    /**
+     * Updates documents where [selector] matches [value], optionally inserting [update] if [upsert] is `true`.
+     */
+    @OptIn(InternalSelectorApi::class)
+    public suspend fun <K> updateWhere(
+        selector: QuerySelector<T>,
+        value: K,
+        valueSerializer: KSerializer<K>,
+        upsert: Boolean,
+        update: T,
+    ): Boolean =
+        updateWhere(
+            fieldSelector = selector.path,
+            fieldValue = json.encodeToJsonElement(valueSerializer, value),
+            upsert = upsert,
+            update = update,
+        )
+
+    /**
+     * Updates documents where [selector] matches [value] using [update].
+     */
+    @OptIn(InternalSelectorApi::class)
+    public suspend fun <K> updateWhere(
+        selector: QuerySelector<T>,
+        value: K,
+        valueSerializer: KSerializer<K>,
+        update: suspend (T) -> T,
+    ): Boolean =
+        updateWhere(
+            fieldSelector = selector.path,
+            fieldValue = json.encodeToJsonElement(valueSerializer, value),
+            update = update,
+        )
+
+    /**
      * Searches for objects in the collection that match the specified selector and value.
      * If an index exists for the provided selector, it uses the index for optimized lookup.
      * Otherwise, it iterates through all entries in the collection to find matches.
@@ -297,6 +365,64 @@ public suspend inline fun <reified K, T : Any> ObjectCollection<T>.updateWhere(
         fieldSelector = fieldSelector,
         fieldValue = fieldValue,
         fieldValueSerializer = json.serializersModule.serializer(),
+        update = update,
+    )
+
+/**
+ * Searches for objects in the collection that match [selector] and [value].
+ */
+public suspend inline fun <reified K, T : Any> ObjectCollection<T>.find(
+    selector: QuerySelector<T>,
+    value: K,
+): Flow<T> =
+    find(
+        selector = selector,
+        value = value,
+        valueSerializer = json.serializersModule.serializer(),
+    )
+
+/**
+ * Removes all elements where [selector] matches [value].
+ */
+public suspend inline fun <reified K, T : Any> ObjectCollection<T>.removeWhere(
+    selector: QuerySelector<T>,
+    value: K,
+): Boolean =
+    removeWhere(
+        selector = selector,
+        value = value,
+        valueSerializer = json.serializersModule.serializer(),
+    )
+
+/**
+ * Updates documents where [selector] matches [value], optionally inserting [update] if [upsert] is `true`.
+ */
+public suspend inline fun <reified K, T : Any> ObjectCollection<T>.updateWhere(
+    selector: QuerySelector<T>,
+    value: K,
+    upsert: Boolean,
+    update: T,
+): Boolean =
+    updateWhere(
+        selector = selector,
+        value = value,
+        valueSerializer = json.serializersModule.serializer(),
+        upsert = upsert,
+        update = update,
+    )
+
+/**
+ * Updates documents where [selector] matches [value] using [update].
+ */
+public suspend inline fun <reified K, T : Any> ObjectCollection<T>.updateWhere(
+    selector: QuerySelector<T>,
+    value: K,
+    noinline update: suspend (T) -> T,
+): Boolean =
+    updateWhere(
+        selector = selector,
+        value = value,
+        valueSerializer = json.serializersModule.serializer(),
         update = update,
     )
 

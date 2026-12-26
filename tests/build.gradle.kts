@@ -1,8 +1,14 @@
 @file:Suppress("OPT_IN_USAGE")
 
+import com.google.devtools.ksp.gradle.KspAATask
+import org.gradle.api.tasks.SourceTask
+import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+
 plugins {
     `publishing-convention`
     `kotlin-multiplatform-with-android-convention`
+    alias(libs.plugins.ksp)
 }
 
 kotlin {
@@ -42,6 +48,7 @@ kotlin {
     sourceSets {
 
         commonMain {
+            kotlin.srcDir("build/generated/ksp/metadata/commonMain/kotlin")
             dependencies {
                 api(projects.core)
                 api(kotlin("test"))
@@ -65,4 +72,21 @@ kotlin {
             }
         }
     }
+}
+
+dependencies {
+    kspCommonMainMetadata(projects.ksp)
+}
+
+tasks.withType<KotlinCompilationTask<*>> {
+    dependsOn("kspCommonMainKotlinMetadata")
+}
+tasks.withType<SourceTask> {
+    dependsOn("kspCommonMainKotlinMetadata")
+}
+tasks.withType<Jar> {
+    dependsOn("kspCommonMainKotlinMetadata")
+}
+tasks.withType<KspAATask> {
+    if (name != "kspCommonMainKotlinMetadata") dependsOn("kspCommonMainKotlinMetadata")
 }

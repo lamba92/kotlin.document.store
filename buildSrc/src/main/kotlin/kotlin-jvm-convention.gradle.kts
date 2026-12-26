@@ -17,6 +17,9 @@ kotlin {
     sourceSets.silenceOptIns()
     jvmToolchain(21)
     explicitApi()
+    compilerOptions {
+        optIn.add("io.github.lamba92.kotlin.document.store.core.InternalSelectorApi")
+    }
 }
 
 fun NamedDomainObjectContainer<KotlinSourceSet>.silenceOptIns() =

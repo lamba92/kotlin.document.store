@@ -10,6 +10,7 @@ import io.github.lamba92.kotlin.document.store.tests.AbstractFindTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractIndexTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractInsertTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractObjectCollectionTests
+import io.github.lamba92.kotlin.document.store.tests.AbstractSelectorTests
 import io.github.lamba92.kotlin.document.store.tests.AbstractUpdateTests
 import io.github.lamba92.kotlin.document.store.tests.DataStoreProvider
 
@@ -26,6 +27,8 @@ class BrowserUpdateTests : AbstractUpdateTests(BrowserStoreProvider)
 class BrowserFindTests : AbstractFindTests(BrowserStoreProvider)
 
 class BrowserObjectCollectionTests : AbstractObjectCollectionTests(BrowserStoreProvider)
+
+class BrowserSelectorTests : AbstractSelectorTests(BrowserStoreProvider)
 
 object BrowserStoreProvider : DataStoreProvider {
     override suspend fun deleteDatabase(testName: String) {
