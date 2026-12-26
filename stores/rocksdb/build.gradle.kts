@@ -1,7 +1,6 @@
 plugins {
     `publishing-convention`
     `kotlin-multiplatform-with-android-convention`
-    id("org.jlleitschuh.gradle.ktlint")
 }
 
 kotlin {
@@ -32,11 +31,6 @@ kotlin {
     tvosArm64()
     tvosSimulatorArm64()
 
-    androidNativeX64()
-    androidNativeX86()
-    androidNativeArm64()
-    androidNativeArm32()
-
     applyDefaultHierarchyTemplate()
 
     sourceSets {
@@ -61,9 +55,10 @@ kotlin {
             }
         }
 
-        val nativeDesktopTest by creating {
-            dependsOn(commonTest.get())
-        }
+        val nativeDesktopTest =
+            create("nativeDesktopTest") {
+                dependsOn(commonTest.get())
+            }
 
         mingwTest {
             dependsOn(nativeDesktopTest)
@@ -77,9 +72,10 @@ kotlin {
             dependsOn(nativeDesktopTest)
         }
 
-        val appleMobileTest by creating {
-            dependsOn(commonTest.get())
-        }
+        val appleMobileTest =
+            create("appleMobileTest") {
+                dependsOn(commonTest.get())
+            }
         iosTest {
             dependsOn(appleMobileTest)
         }
@@ -90,9 +86,10 @@ kotlin {
             dependsOn(appleMobileTest)
         }
 
-        val commonJvmMain by creating {
-            dependsOn(commonMain.get())
-        }
+        val commonJvmMain =
+            create("commonJvmMain") {
+                dependsOn(commonMain.get())
+            }
         androidMain {
             dependsOn(commonJvmMain)
         }
@@ -100,9 +97,10 @@ kotlin {
             dependsOn(commonJvmMain)
         }
 
-        val commonJvmTest by creating {
-            dependsOn(commonTest.get())
-        }
+        val commonJvmTest =
+            create("commonJvmTest") {
+                dependsOn(commonTest.get())
+            }
 
         jvmTest {
             dependsOn(commonJvmTest)

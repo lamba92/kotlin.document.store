@@ -2,19 +2,19 @@
 androidx-test-core = "1.6.1"
 android-test-junit = "1.2.1"
 android-gradle-plugin = "9.2.0"
-dokka = "2.0.0"
+dokka = "2.3.1"
 h2 = "2.3.232"
-kotlin = "2.3.20"
+kotlin = "2.5.0"
 kotlinx-browser = "0.5.0"
-kotlinx-coroutines = "1.10.2"
+kotlinx-coroutines = "1.11.0"
 junit = "5.13.1"
-kotlinx-datetime = "0.7.1"
-kotlinx-io = "0.9.0"
-kotlinx-serialization-json = "1.11.0"
-ktlint-gradle = "14.2.0"
-ktor = "3.4.2"
+kotlinx-datetime = "0.8.0"
+kotlinx-io = "0.9.3"
+kotlinx-serialization-json = "1.13.0"
+ktlint = "0.15.0"
+ktor = "3.6.2"
 logback = "1.5.32"
-rocksdb-multiplatform = "10.10.1"
+rocksdb-multiplatform = "11.8.1.2"
 androidx-test-runner = "1.6.2"
 desugar-jdk-libs = "2.1.5"
 
@@ -36,7 +36,7 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 kotlinx-io-core = { module = "org.jetbrains.kotlinx:kotlinx-io-core", version.ref = "kotlinx-io" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization-json" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization-json" }
-ktlint-gradle = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint-gradle" }
+ktlint-gradle = { module = "io.github.usefulness.ktlint-gradle-plugin:io.github.usefulness.ktlint-gradle-plugin.gradle.plugin", version.ref = "ktlint" }
 ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-server-content-negotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
@@ -48,4 +48,4 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 
 [plugins]
-ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-gradle" }
+ktlint = { id = "io.github.usefulness.ktlint-gradle-plugin", version.ref = "ktlint" }
