@@ -8,7 +8,8 @@ plugins {
 }
 
 val output = layout.buildDirectory.file("libs.versions.toml")
-val replaceVersion by tasks.registering {
+val replaceVersion =
+    tasks.register("replaceVersion") {
     val input = file("libs.versions.toml")
     inputs.file(input)
     outputs.file(output)
@@ -38,14 +39,16 @@ catalog {
     }
 }
 
-val sourcesJar by tasks.registering(Jar::class) {
+val sourcesJar =
+    tasks.register<Jar>("sourcesJar") {
     dependsOn(replaceVersion)
     archiveClassifier = "sources"
     from(replaceVersion)
     destinationDirectory = layout.buildDirectory.dir("artifacts")
 }
 
-val javadocJar by tasks.registering(Jar::class) {
+val javadocJar =
+    tasks.register<Jar>("javadocJar") {
     dependsOn(replaceVersion)
     archiveClassifier = "javadoc"
     from(replaceVersion)

@@ -3,7 +3,6 @@
 plugins {
     `publishing-convention`
     `kotlin-multiplatform-convention`
-    id("org.jlleitschuh.gradle.ktlint")
 }
 
 kotlin {

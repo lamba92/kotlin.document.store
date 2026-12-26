@@ -1,9 +1,8 @@
 @file:OptIn(ExperimentalPathApi::class)
 
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
-import org.gradle.internal.os.OperatingSystem
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSet
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeHostTest
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.absolutePathString
@@ -14,40 +13,43 @@ plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
     id("org.jetbrains.dokka")
+    id("ktlint-convention")
     id("versions")
 }
 
 kotlin {
-    sourceSets.silenceOptIns()
-    jvmToolchain(8)
+    jvmToolchain(21)
     explicitApi()
-}
-
-fun NamedDomainObjectContainer<KotlinSourceSet>.silenceOptIns() = all {
-    languageSettings {
-        optIn("kotlin.io.path.ExperimentalPathApi")
-        optIn("kotlinx.cinterop.ExperimentalForeignApi")
-        optIn("kotlinx.coroutines.ExperimentalCoroutinesApi")
+    compilerOptions {
+        optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
+    }
+    targets.withType<KotlinJvmTarget>().configureEach {
+        compilerOptions {
+            optIn.add("kotlin.io.path.ExperimentalPathApi")
+        }
+    }
+    targets.withType<KotlinNativeTarget>().configureEach {
+        compilerOptions {
+            optIn.add("kotlinx.cinterop.ExperimentalForeignApi")
+        }
     }
 }
 
-val javaToolchains = extensions.getByType<JavaToolchainService>()
-val testRuntime = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(11) }
-
 tasks {
 
-    val testDbPath = layout.buildDirectory.file("test-databases").get().asPath
+    val testDbPath =
+        layout.buildDirectory
+            .file("test-databases")
+            .get()
+            .asPath
     withType<Test> {
-        val namedTestDbPath = testDbPath
-            .resolve(name)
-            .createDirectories()
+        val namedTestDbPath =
+            testDbPath
+                .resolve(name)
+                .createDirectories()
         doFirst { namedTestDbPath.deleteRecursively() }
         environment("DB_PATH", namedTestDbPath.absolutePathString())
         useJUnitPlatform()
-        // Compilation toolchain stays at 8 so published variants advertise jvm.version=8
-        // (IJ's downgraded AGP-9.0.0-alpha06 sync rejects higher). But tests run on 11+
-        // so they can load rocksdb-multiplatform's class-file v55 JVM artifact.
-        javaLauncher = testRuntime
         systemProperty("jna.debug_load", "true")
         systemProperty("jna.debug_load.jna", "true")
         testLogging {
@@ -59,9 +61,10 @@ tasks {
         }
     }
     withType<KotlinNativeHostTest> {
-        val namedTestDbPath = testDbPath
-            .resolve(name)
-            .createDirectories()
+        val namedTestDbPath =
+            testDbPath
+                .resolve(name)
+                .createDirectories()
         doFirst { namedTestDbPath.deleteRecursively() }
         environment("DB_PATH", namedTestDbPath.absolutePathString())
         testLogging {

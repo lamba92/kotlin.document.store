@@ -61,7 +61,9 @@ public fun JsonObject.select(query: List<String>): JsonElement? {
                 val elementAtIndex = currentSegment.removePrefix("$").toInt()
                 currentElement = currentElement.getOrNull(elementAtIndex) ?: return null
             }
+
             currentElement is JsonObject -> currentElement = currentElement[currentSegment] ?: return null
+
             else -> return null
         }
     }

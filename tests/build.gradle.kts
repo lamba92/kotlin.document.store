@@ -3,7 +3,6 @@
 plugins {
     `publishing-convention`
     `kotlin-multiplatform-with-android-convention`
-    id("org.jlleitschuh.gradle.ktlint")
 }
 
 kotlin {
@@ -32,13 +31,8 @@ kotlin {
     tvosArm64()
     tvosSimulatorArm64()
 
-    androidNativeX64()
-    androidNativeX86()
-    androidNativeArm64()
-    androidNativeArm32()
-
     wasmWasi {
-        nodejs()
+        wasmtime()
     }
     wasmJs {
         browser()

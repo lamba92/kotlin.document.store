@@ -1,11 +1,6 @@
 plugins {
     `publishing-convention`
     `kotlin-jvm-convention`
-    id("org.jlleitschuh.gradle.ktlint")
-}
-
-kotlin {
-    jvmToolchain(11)
 }
 
 dependencies {
